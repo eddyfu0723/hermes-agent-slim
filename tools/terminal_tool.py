@@ -67,8 +67,11 @@ from tools.interrupt import is_interrupted, _interrupt_event  # noqa: F401 — r
 # Custom Singularity Environment with more space
 # =============================================================================
 
-# Singularity helpers (scratch dir, SIF cache) now live in tools/environments/singularity.py
-from tools.environments.singularity import _get_scratch_dir
+# Singularity helpers (scratch dir, SIF cache) were in tools/environments/singularity.py (removed).
+try:
+    from tools.environments.singularity import _get_scratch_dir
+except ImportError:
+    _get_scratch_dir = None  # type: ignore[assignment]
 from tools.tool_backend_helpers import (
     coerce_modal_mode,
     has_direct_modal_credentials,
@@ -186,6 +189,8 @@ def _check_vercel_sandbox_requirements(config: dict[str, Any]) -> bool:
 def _check_disk_usage_warning():
     """Check if total disk usage exceeds warning threshold."""
     try:
+        if _get_scratch_dir is None:
+            return False
         scratch_dir = _get_scratch_dir()
 
         # Get total size of hermes directories
@@ -884,11 +889,28 @@ def _transform_sudo_command(command: str | None) -> tuple[str | None, str | None
 
 # Environment classes now live in tools/environments/
 from tools.environments.local import LocalEnvironment as _LocalEnvironment
-from tools.environments.singularity import SingularityEnvironment as _SingularityEnvironment
-from tools.environments.ssh import SSHEnvironment as _SSHEnvironment
 from tools.environments.docker import DockerEnvironment as _DockerEnvironment
-from tools.environments.modal import ModalEnvironment as _ModalEnvironment
-from tools.environments.managed_modal import ManagedModalEnvironment as _ManagedModalEnvironment
+
+# Removed environments — guard with ImportError so the module still loads.
+try:
+    from tools.environments.singularity import SingularityEnvironment as _SingularityEnvironment
+except ImportError:
+    _SingularityEnvironment = None  # type: ignore[assignment,misc]
+
+try:
+    from tools.environments.ssh import SSHEnvironment as _SSHEnvironment
+except ImportError:
+    _SSHEnvironment = None  # type: ignore[assignment,misc]
+
+try:
+    from tools.environments.modal import ModalEnvironment as _ModalEnvironment
+except ImportError:
+    _ModalEnvironment = None  # type: ignore[assignment,misc]
+
+try:
+    from tools.environments.managed_modal import ManagedModalEnvironment as _ManagedModalEnvironment
+except ImportError:
+    _ManagedModalEnvironment = None  # type: ignore[assignment,misc]
 from tools.managed_tool_gateway import is_managed_tool_gateway_ready
 import sys
 
@@ -1153,6 +1175,11 @@ def _create_environment(env_type: str, image: str, cwd: str, timeout: int,
         )
     
     elif env_type == "singularity":
+        if _SingularityEnvironment is None:
+            raise ImportError(
+                "Singularity environment is not available in this build. "
+                "Use 'local', 'docker', or another supported backend."
+            )
         return _SingularityEnvironment(
             image=image, cwd=cwd, timeout=timeout,
             cpu=cpu, memory=memory, disk=disk,
@@ -1176,6 +1203,11 @@ def _create_environment(env_type: str, image: str, cwd: str, timeout: int,
         modal_state = _get_modal_backend_state(cc.get("modal_mode"))
 
         if modal_state["selected_backend"] == "managed":
+            if _ManagedModalEnvironment is None:
+                raise ImportError(
+                    "Managed Modal environment is not available in this build. "
+                    "Use 'local', 'docker', or another supported backend."
+                )
             return _ManagedModalEnvironment(
                 image=image, cwd=cwd, timeout=timeout,
                 modal_sandbox_kwargs=sandbox_kwargs,
@@ -1205,6 +1237,11 @@ def _create_environment(env_type: str, image: str, cwd: str, timeout: int,
                 )
             raise ValueError(message)
 
+        if _ModalEnvironment is None:
+            raise ImportError(
+                "Modal environment is not available in this build. "
+                "Use 'local', 'docker', or another supported backend."
+            )
         return _ModalEnvironment(
             image=image, cwd=cwd, timeout=timeout,
             modal_sandbox_kwargs=sandbox_kwargs,
@@ -1238,6 +1275,11 @@ def _create_environment(env_type: str, image: str, cwd: str, timeout: int,
     elif env_type == "ssh":
         if not ssh_config or not ssh_config.get("host") or not ssh_config.get("user"):
             raise ValueError("SSH environment requires ssh_host and ssh_user to be configured")
+        if _SSHEnvironment is None:
+            raise ImportError(
+                "SSH environment is not available in this build. "
+                "Use 'local', 'docker', or another supported backend."
+            )
         return _SSHEnvironment(
             host=ssh_config["host"],
             user=ssh_config["user"],
@@ -1392,6 +1434,8 @@ def cleanup_all_environments():
             logger.error("Error cleaning %s: %s", task_id, e, exc_info=True)
     
     # Also clean any orphaned directories
+    if _get_scratch_dir is None:
+        return cleaned
     scratch_dir = _get_scratch_dir()
     import glob
     for path in glob.glob(str(scratch_dir / "hermes-*")):

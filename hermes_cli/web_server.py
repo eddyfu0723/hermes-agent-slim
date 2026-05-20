@@ -1677,7 +1677,11 @@ def _save_anthropic_oauth_creds(access_token: str, refresh_token: str, expires_a
     Mirrors what auth_commands.add_command does so the dashboard flow leaves
     the system in the same state as ``hermes auth add anthropic``.
     """
-    from agent.anthropic_adapter import _HERMES_OAUTH_FILE
+    try:
+        from agent.anthropic_adapter import _HERMES_OAUTH_FILE
+    except ImportError:
+        _log.warning("oauth/save: anthropic_adapter not available, cannot persist credentials")
+        return
     payload = {
         "accessToken": access_token,
         "refreshToken": refresh_token,

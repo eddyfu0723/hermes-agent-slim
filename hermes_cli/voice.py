@@ -213,12 +213,23 @@ def format_voice_record_key_for_status(raw: Any) -> str:
     return prefix + key[0].upper() + key[1:]
 
 
-from tools.voice_mode import (
-    create_audio_recorder,
-    is_whisper_hallucination,
-    play_audio_file,
-    transcribe_recording,
-)
+try:
+    from tools.voice_mode import (
+        create_audio_recorder,
+        is_whisper_hallucination,
+        play_audio_file,
+        transcribe_recording,
+    )
+except ImportError:
+    # tools/voice_mode.py has been removed in this slim build.
+    # Provide no-op stubs so the module still loads; voice features will be disabled.
+    def _voice_unavailable(*args, **kwargs):  # type: ignore[misc]
+        raise RuntimeError("Voice features are not available in this build")
+
+    create_audio_recorder = _voice_unavailable  # type: ignore[assignment]
+    is_whisper_hallucination = lambda text: False  # type: ignore[assignment,misc]
+    play_audio_file = _voice_unavailable  # type: ignore[assignment]
+    transcribe_recording = _voice_unavailable  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 

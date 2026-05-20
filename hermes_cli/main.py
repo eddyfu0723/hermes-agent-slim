@@ -5438,11 +5438,16 @@ def _model_flow_api_key_provider(config, provider_id, current_model=""):
 
 def _run_anthropic_oauth_flow(save_env_value):
     """Run the Claude OAuth setup-token flow. Returns True if credentials were saved."""
-    from agent.anthropic_adapter import (
-        run_oauth_setup_token,
-        read_claude_code_credentials,
-        is_claude_code_token_valid,
-    )
+    try:
+        from agent.anthropic_adapter import (
+            run_oauth_setup_token,
+            read_claude_code_credentials,
+            is_claude_code_token_valid,
+        )
+    except ImportError:
+        print("Anthropic adapter not installed.", file=sys.stderr)
+        print("Install with:  pip install -e '.[anthropic]'", file=sys.stderr)
+        return False
     from hermes_cli.config import (
         save_anthropic_oauth_token,
         use_anthropic_claude_code_credentials,

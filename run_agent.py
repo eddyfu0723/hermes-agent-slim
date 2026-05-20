@@ -144,12 +144,19 @@ from agent.subdirectory_hints import SubdirectoryHintTracker
 from agent.prompt_caching import apply_anthropic_cache_control
 from agent.prompt_builder import build_skills_system_prompt, build_context_files_prompt, build_environment_hints, load_soul_md, TOOL_USE_ENFORCEMENT_GUIDANCE, TOOL_USE_ENFORCEMENT_MODELS, GOOGLE_MODEL_OPERATIONAL_GUIDANCE, OPENAI_MODEL_EXECUTION_GUIDANCE
 from agent.usage_pricing import estimate_usage_cost, normalize_usage
-from agent.codex_responses_adapter import (
-    _derive_responses_function_call_id as _codex_derive_responses_function_call_id,
-    _deterministic_call_id as _codex_deterministic_call_id,
-    _split_responses_tool_id as _codex_split_responses_tool_id,
-    _summarize_user_message_for_log,
-)
+# [slim] removed codex adapter imports — functions replaced with stubs
+try:
+    from agent.codex_responses_adapter import (
+        _derive_responses_function_call_id as _codex_derive_responses_function_call_id,
+        _deterministic_call_id as _codex_deterministic_call_id,
+        _split_responses_tool_id as _codex_split_responses_tool_id,
+        _summarize_user_message_for_log,
+    )
+except ImportError:
+    _codex_derive_responses_function_call_id = lambda *a, **kw: None  # type: ignore
+    _codex_deterministic_call_id = lambda *a, **kw: None  # type: ignore
+    _codex_split_responses_tool_id = lambda *a, **kw: None  # type: ignore
+    _summarize_user_message_for_log = lambda *a, **kw: ""  # type: ignore
 from agent.display import (
     KawaiiSpinner, build_tool_preview as _build_tool_preview,
     get_cute_tool_message as _get_cute_tool_message_impl,

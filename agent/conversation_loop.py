@@ -27,9 +27,12 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
-from agent.anthropic_adapter import _is_oauth_token
+# NOTE: agent.anthropic_adapter and agent.codex_responses_adapter were removed
+# in the slim refactor.  _is_oauth_token and _summarize_user_message_for_log are
+# resolved lazily where they are used.
+# from agent.anthropic_adapter import _is_oauth_token
 from agent.auxiliary_client import set_runtime_main
-from agent.codex_responses_adapter import _summarize_user_message_for_log
+# from agent.codex_responses_adapter import _summarize_user_message_for_log
 from agent.display import KawaiiSpinner
 from agent.error_classifier import FailoverReason, classify_api_error
 from agent.iteration_budget import IterationBudget
@@ -317,7 +320,11 @@ def run_conversation(
     agent.iteration_budget = IterationBudget(agent.max_iterations)
 
     # Log conversation turn start for debugging/observability
-    _preview_text = _summarize_user_message_for_log(user_message)
+    try:
+        from agent.codex_responses_adapter import _summarize_user_message_for_log
+        _preview_text = _summarize_user_message_for_log(user_message)
+    except ImportError:
+        _preview_text = str(user_message)[:80] if user_message else ""
     _msg_preview = (_preview_text[:80] + "...") if len(_preview_text) > 80 else _preview_text
     _msg_preview = _msg_preview.replace("\n", " ")
     logger.info(
@@ -400,7 +407,11 @@ def run_conversation(
     agent._persist_user_message_idx = current_turn_user_idx
     
     if not agent.quiet_mode:
-        _print_preview = _summarize_user_message_for_log(user_message)
+        try:
+            from agent.codex_responses_adapter import _summarize_user_message_for_log as _sml
+            _print_preview = _sml(user_message)
+        except ImportError:
+            _print_preview = str(user_message)[:60] if user_message else ""
         agent._safe_print(f"💬 Starting conversation: '{_print_preview[:60]}{'...' if len(_print_preview) > 60 else ''}'")
     
     # ── System prompt (cached per session for prefix caching) ──
@@ -2083,15 +2094,21 @@ def run_conversation(
                     and not anthropic_auth_retry_attempted
                 ):
                     anthropic_auth_retry_attempted = True
-                    from agent.anthropic_adapter import _is_oauth_token
-                    from agent.azure_identity_adapter import is_token_provider
+                    try:
+                        from agent.anthropic_adapter import _is_oauth_token
+                    except ImportError:
+                        _is_oauth_token = None  # type: ignore[assignment]
+                    try:
+                        from agent.azure_identity_adapter import is_token_provider
+                    except ImportError:
+                        is_token_provider = None  # type: ignore[assignment]
                     if agent._try_refresh_anthropic_client_credentials():
                         print(f"{agent.log_prefix}🔐 Anthropic credentials refreshed after 401. Retrying request...")
                         continue
                     # Credential refresh didn't help — show diagnostic info
                     key = agent._anthropic_api_key
                     print(f"{agent.log_prefix}🔐 Anthropic 401 — authentication failed.")
-                    if is_token_provider(key):
+                    if is_token_provider is not None and is_token_provider(key):
                         # Azure Foundry Entra ID — the bearer token is
                         # minted per-request by an httpx event hook on a
                         # custom http_client passed to the SDK. The 401
@@ -2101,7 +2118,7 @@ def run_conversation(
                         print(f"{agent.log_prefix}   Run `hermes doctor` for credential-chain diagnostics, or")
                         print(f"{agent.log_prefix}   `az login` if your developer session expired.")
                     else:
-                        auth_method = "Bearer (OAuth/setup-token)" if _is_oauth_token(key) else "x-api-key (API key)"
+                        auth_method = "Bearer (OAuth/setup-token)" if (_is_oauth_token is not None and _is_oauth_token(key)) else "x-api-key (API key)"
                         print(f"{agent.log_prefix}   Auth method: {auth_method}")
                         print(f"{agent.log_prefix}   Token prefix: {key[:12]}..." if isinstance(key, str) and len(key) > 12 else f"{agent.log_prefix}   Token: (empty or short)")
                     print(f"{agent.log_prefix}   Troubleshooting:")
@@ -3857,7 +3874,12 @@ def run_conversation(
 
     # Save trajectory if enabled.  ``user_message`` may be a multimodal
     # list of parts; the trajectory format wants a plain string.
-    agent._save_trajectory(messages, _summarize_user_message_for_log(user_message), completed)
+    try:
+        from agent.codex_responses_adapter import _summarize_user_message_for_log as _sml2
+        _trajectory_summary = _sml2(user_message)
+    except ImportError:
+        _trajectory_summary = str(user_message)[:200] if user_message else ""
+    agent._save_trajectory(messages, _trajectory_summary, completed)
 
     # Clean up VM and browser for this task after conversation completes
     agent._cleanup_task_resources(effective_task_id)
