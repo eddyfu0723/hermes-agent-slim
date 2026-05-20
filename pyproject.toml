@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hermes-agent"
-version = "0.14.0-slim"
+version = "0.14.0.post1"
 description = "Bank intranet AI assistant — slim build based on Hermes Agent"
 readme = "README.md"
 requires-python = ">=3.11"
