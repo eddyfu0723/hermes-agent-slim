@@ -6,8 +6,9 @@ metadata:
   labels:
     app.kubernetes.io/name: hermes-agent
 data:
-  # LLM endpoint — override with your internal LLM service
-  OPENAI_BASE_URL: "http://llm-service.llm.svc.cluster.local:8000/v1"
+  # LLM endpoint — DeepSeek
+  OPENAI_BASE_URL: "https://api.deepseek.com/v1"
+  OPENAI_MODEL: "deepseek-v4-flash"
   # API server settings
   API_SERVER_HOST: "0.0.0.0"
   API_SERVER_PORT: "8642"
@@ -16,3 +17,9 @@ data:
   DASHBOARD_PORT: "9119"
   # Data directory
   HERMES_HOME: "/opt/data"
+  # Allow all users (bank intranet — no external access)
+  GATEWAY_ALLOW_ALL_USERS: "true"
+  # Enable dashboard as background process
+  HERMES_DASHBOARD: "1"
+  HERMES_DASHBOARD_HOST: "0.0.0.0"
+  HERMES_DASHBOARD_PORT: "9119"

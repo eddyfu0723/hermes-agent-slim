@@ -8174,6 +8174,7 @@ class GatewayRunner:
             session_info = ""
 
         if new_entry:
+            pass
         else:
             # No existing session, just create one
             new_entry = self.session_store.get_or_create_session(source, force_new=True)
@@ -11463,6 +11464,7 @@ class GatewayRunner:
                 metadata["direct_messages_topic_id"] = tid
             anchor = reply_to_message_id or getattr(source, "message_id", None)
             if anchor is not None:
+                pass
         return metadata
 
     @staticmethod
@@ -14899,22 +14901,7 @@ class GatewayRunner:
                     and getattr(source, "thread_id", None) is None
                     and self._session_db is not None
                 ):
-                    try:
-                            session_id=agent.session_id,
-                        )
-                        if _binding and _binding.get("thread_id"):
-                            source.thread_id = str(_binding["thread_id"])
-                            logger.debug(
-                                "Restored source.thread_id=%s from binding after session split %s → %s",
-                                source.thread_id,
-                                session_id,
-                                agent.session_id,
-                            )
-                    except Exception:
-                        logger.debug(
-                            "Failed to restore thread_id from binding after session split",
-                            exc_info=True,
-                        )
+                    pass
 
             effective_session_id = getattr(agent, 'session_id', session_id) if agent else session_id
 
@@ -14950,10 +14937,6 @@ class GatewayRunner:
                             "api_mode": getattr(agent, "api_mode", None),
                         } if agent else None,
                     }
-                            source,
-                            effective_session_id,
-                            title,
-                        )
                     maybe_auto_title(
                         self._session_db,
                         effective_session_id,
